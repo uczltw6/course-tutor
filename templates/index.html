@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Course Tutor — AI课程助教工作台</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0F1117;--bg2:#161822;--card:#1C1F2E;--border:#2A2D3E;--text:#E8E9ED;--dim:#7A7F95;--accent:#6366F1;--accent-l:rgba(99,102,241,.12);--green:#10B981;--green-l:rgba(16,185,129,.12)}
+body{font-family:'Noto Sans SC',system-ui,sans-serif;background:var(--bg);color:var(--text);overflow:hidden;height:100vh}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#2A2D3E;border-radius:4px}
+@keyframes slideIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+button{font-family:inherit}
+
+.layout{display:flex;height:100vh}
+.sidebar{width:260px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+
+.logo{padding:22px 18px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.logo-icon{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#6366F1,#EC4899);display:flex;align-items:center;justify-content:center;font-size:18px}
+.logo-text h2{font-size:15px;font-weight:700}.logo-text span{font-size:11px;color:var(--dim)}
+
+.status-bar{margin:10px 10px 0;padding:8px 12px;border-radius:8px;font-size:11px;font-weight:500}
+.status-ok{background:var(--green-l);color:var(--green)}.status-demo{background:#1E293B;color:#94A3B8}
+
+.course-list{flex:1;overflow:auto;padding:10px}
+.course-label{font-size:10px;font-weight:700;color:var(--dim);padding:8px 10px 4px;text-transform:uppercase;letter-spacing:.1em}
+.course-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer;margin-bottom:2px;transition:background .15s;position:relative}
+.course-item:hover{background:rgba(255,255,255,.03)}.course-item.active{background:var(--accent-l)}
+.course-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.course-name{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.course-meta{font-size:11px;color:var(--dim)}
+.course-actions{display:none;gap:2px;flex-shrink:0}
+.course-item:hover .course-actions{display:flex}
+.icon-btn{background:none;border:none;color:var(--dim);cursor:pointer;padding:4px;border-radius:4px;font-size:13px;line-height:1;font-family:inherit}
+.icon-btn:hover{color:var(--text);background:rgba(255,255,255,.06)}
+.icon-btn.danger:hover{color:#EF4444;background:rgba(239,68,68,.1)}
+
+/* Header edit button */
+.header-title{display:flex;align-items:center;gap:8px}
+.header-edit{background:none;border:none;color:var(--dim);cursor:pointer;padding:4px 6px;border-radius:4px;font-size:13px;font-family:inherit;opacity:0;transition:opacity .15s}
+.header-top:hover .header-edit{opacity:1}
+.header-edit:hover{color:var(--accent);background:rgba(99,102,241,.1)}
+
+/* Modal */
+.modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:998;display:flex;align-items:center;justify-content:center;animation:slideIn .15s}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:24px;width:360px;max-width:90vw}
+.modal h3{font-size:15px;font-weight:700;margin-bottom:16px}
+.modal label{display:block;font-size:11px;font-weight:600;color:var(--dim);margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em}
+.modal input{width:100%;padding:8px 12px;border-radius:6px;border:1px solid var(--border);background:var(--bg2);color:var(--text);font-size:13px;outline:none;margin-bottom:12px;font-family:inherit}
+.modal input:focus{border-color:var(--accent)}
+.modal-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+
+.add-btn{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:8px;cursor:pointer;color:var(--dim);font-size:13px;margin-top:4px;border:none;background:none;width:100%;text-align:left}
+.add-btn:hover{color:var(--text)}
+.add-form{padding:8px 10px;animation:slideIn .2s}
+.add-form input{width:100%;padding:7px 10px;border-radius:6px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:13px;outline:none;margin-bottom:6px;font-family:inherit}
+.add-form input:focus{border-color:var(--accent)}
+.add-form .btns{display:flex;gap:6px}
+.btn-sm{flex:1;padding:6px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit}
+.btn-primary{border:none;background:var(--accent);color:#fff}.btn-ghost{border:1px solid var(--border);background:transparent;color:var(--dim)}
+
+.sidebar-footer{padding:12px 18px;border-top:1px solid var(--border);font-size:11px;color:var(--dim)}
+
+/* Header */
+.header{padding:20px 32px 0;border-bottom:1px solid var(--border)}
+.header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.header h1{font-size:20px;font-weight:700;display:flex;align-items:center;gap:8px}
+.header-meta{font-size:13px;color:var(--dim);margin-top:4px}
+.tabs{display:flex}.tab{padding:10px 18px;font-size:13px;font-weight:500;cursor:pointer;color:var(--dim);border-bottom:2px solid transparent;transition:all .15s}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab:hover{color:var(--text)}
+
+.btn{padding:8px 18px;border-radius:8px;border:none;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:opacity .2s}
+.btn:hover{opacity:.85}.btn:disabled{opacity:.5;cursor:default}
+.btn-accent{background:var(--accent);color:#fff}.btn-green{background:var(--green);color:#fff}.btn-purple{background:#7C3AED;color:#fff}
+
+/* Content */
+.content{flex:1;overflow:auto;padding:24px 32px}
+.anim{animation:slideIn .2s ease}
+
+/* Drop zone */
+.dropzone{padding:32px 20px;border-radius:12px;text-align:center;cursor:pointer;border:2px dashed var(--border);transition:all .2s}
+.dropzone.over{border-color:var(--accent);background:var(--accent-l)}
+.dropzone h3{font-size:14px;font-weight:500;margin:8px 0 4px}.dropzone p{font-size:12px;color:var(--dim)}
+
+/* Stats grid */
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin:20px 0}
+.stat-card{padding:14px;border-radius:10px;background:var(--card);border:1px solid var(--border);text-align:center}
+.stat-icon{font-size:22px}.stat-num{font-size:22px;font-weight:900;margin-top:4px}.stat-label{font-size:11px;font-weight:600;margin-top:2px}
+.stat-sub{font-size:10px;color:var(--dim);margin-top:2px}
+
+/* File list */
+.file-group{margin-bottom:22px}
+.file-group-title{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:14px;font-weight:600}
+.file-group-bar{width:4px;height:16px;border-radius:2px}
+.file-card{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:10px;background:var(--card);border:1px solid var(--border);margin-bottom:5px;transition:border-color .2s}
+.file-card:hover{border-color:rgba(255,255,255,.1)}
+.file-card.unsupported{opacity:.6}
+.file-card.unsupported:hover{opacity:.75}
+.file-icon{font-size:20px;flex-shrink:0}.file-info{flex:1;min-width:0}
+.file-name{font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-size{font-size:11px;color:var(--dim);margin-top:1px}
+.file-crumb{display:inline-block;font-size:10px;color:var(--dim);background:rgba(255,255,255,.04);padding:1px 6px;border-radius:4px;margin-right:6px;vertical-align:middle}
+.badge{font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px;white-space:nowrap}
+.btn-process{font-size:11px;font-weight:600;padding:5px 12px;border-radius:6px;border:none;color:#fff;cursor:pointer}
+
+/* Folder section (outer group when files have subfolders) */
+.folder-section{margin-bottom:28px;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:rgba(255,255,255,.01)}
+.folder-head{display:flex;align-items:center;gap:10px;padding:12px 16px;cursor:pointer;user-select:none;background:rgba(255,255,255,.02);font-size:14px;font-weight:600;transition:background .15s}
+.folder-head:hover{background:rgba(255,255,255,.04)}
+.folder-caret{display:inline-block;width:10px;font-size:10px;color:var(--dim);transition:transform .15s}
+.folder-section.collapsed .folder-caret{transform:rotate(-90deg)}
+.folder-section.collapsed .folder-body{display:none}
+.folder-body{padding:12px 16px}
+.folder-meta{font-size:12px;color:var(--dim);font-weight:400;margin-left:auto}
+
+/* Unsupported-file banner above the file list */
+.unsupported-banner{margin:0 0 16px;padding:10px 14px;border-radius:8px;background:rgba(107,114,128,.1);border-left:3px solid #6B7280;font-size:12px;line-height:1.6;color:var(--text)}
+.unsupported-banner strong{font-weight:600}
+.unsupported-banner .sub{color:var(--dim);font-size:11px;margin-top:2px}
+
+/* Progress bar for process-all */
+.progress-wrap{max-width:640px;margin:16px 0}
+.progress-bar{height:8px;border-radius:4px;background:var(--border);overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),#EC4899);transition:width .3s}
+.progress-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-top:6px}
+.progress-current{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%}
+
+/* Pipeline */
+.pipeline-card{padding:24px;border-radius:14px;background:var(--card);border:1px solid var(--border);max-width:640px}
+.pipeline-card h3{font-size:16px;font-weight:700;margin-bottom:20px}
+.step{display:flex;gap:14px;align-items:flex-start;margin-bottom:18px;transition:opacity .3s}
+.step.dim{opacity:.35}.step-num{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#fff;flex-shrink:0}
+.step-title{font-weight:600;font-size:14px}.step-desc{font-size:12px;color:var(--dim);margin-top:2px;line-height:1.5}
+
+.info-box{margin-top:16px;padding:18px;border-radius:12px;background:var(--card);border:1px solid var(--border);max-width:640px}
+.info-box h4{font-size:13px;font-weight:600;margin-bottom:10px}
+.info-row{display:flex;justify-content:space-between;padding:4px 0;font-size:12px;color:var(--dim)}
+.info-val{color:var(--green);font-weight:600}
+
+/* Style */
+.style-card{padding:24px;border-radius:14px;background:var(--card);border:1px solid var(--border);max-width:640px}
+.style-card h3{font-size:16px;font-weight:700;margin-bottom:20px}
+.style-field{margin-bottom:16px}
+.style-label{font-size:11px;font-weight:700;color:var(--accent);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em}
+.style-tags{display:flex;flex-wrap:wrap;gap:6px}
+.style-tag{padding:4px 10px;border-radius:20px;background:var(--accent-l);color:var(--accent);font-size:12px;font-weight:500}
+.style-text{font-size:13px;line-height:1.6;padding:10px 14px;border-radius:8px;background:rgba(255,255,255,.02);border:1px solid var(--border)}
+
+/* KB */
+.kb-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+.kb-stat{padding:14px;border-radius:10px;background:rgba(255,255,255,.02);border:1px solid var(--border);text-align:center}
+.kb-stat .num{font-size:22px;font-weight:900}.kb-stat .label{font-size:11px;color:var(--dim);margin-top:2px}
+.file-tree{font-family:monospace;font-size:12px;line-height:2;padding:16px;border-radius:10px;background:#0D0F14;border:1px solid var(--border);color:#6B7280}
+.cta-box{margin-top:14px;padding:18px;border-radius:12px;background:linear-gradient(135deg,rgba(99,102,241,.1),rgba(236,72,153,.1));border:1px solid rgba(99,102,241,.2)}
+.cta-box h4{font-size:14px;font-weight:600;margin-bottom:6px}.cta-box p{font-size:13px;color:var(--dim);line-height:1.6}
+
+.empty{text-align:center;padding:60px 0;color:var(--dim)}
+.empty-icon{font-size:48px;margin-bottom:12px}.empty h3{font-size:15px;font-weight:500}.empty p{font-size:13px;margin-top:4px}
+
+.toast{position:fixed;top:20px;right:20px;z-index:999;max-width:380px;padding:10px 18px;border-radius:10px;font-size:13px;font-weight:500;line-height:1.5;white-space:pre-line;animation:slideIn .2s;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.toast-ok{background:#052E16;border:1px solid #10B98140;color:#10B981}
+.toast-err{background:#450A0A;border:1px solid #EF444440;color:#EF4444}
+.toast-info{background:#1E293B;border:1px solid #334155;color:var(--text)}
+</style>
+</head>
+<body>
+
+<div id="app" class="layout">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">🧠</div>
+      <div class="logo-text"><h2>Course Tutor</h2><span>AI课程助教工作台</span></div>
+    </div>
+    <div id="status-bar" class="status-bar status-demo">🔸 正在连接后端...</div>
+    <div class="course-list">
+      <div class="course-label">我的课程</div>
+      <div id="course-list"></div>
+      <div id="add-course-area"></div>
+    </div>
+    <div class="sidebar-footer">⚡ Whisper 转录 → 风格提取 → 知识库</div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+    <div id="header"></div>
+    <div id="content" class="content"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" style="display:none"></div>
+
+<!-- Edit modal -->
+<div id="modal-root"></div>
+
+<script>
+// ─── State ────────────────────────────────────────────────────
+let state = {
+  courses: [],
+  activeId: null,
+  tab: 'files',
+  processing: null,
+  backendOk: false,
+  showAddForm: false,
+  editingId: null,
+  collapsedFolders: {},   // "cid|folder" -> true if collapsed
+  progress: null,         // {total, done, current, running}
+  _pollTimer: null,
+};
+
+// KB preview: flags live at module scope since the preview DOM is ephemeral.
+// Reset in selectCourse + on tab-switch + whenever renderKB rebuilds the DOM.
+let previewLoaded = false;
+let previewVisible = false;
+
+const API = '/api';
+const CAT = {
+  ppt:         {label:'课件',     color:'#E67E22', icon:'📊'},
+  pdf:         {label:'文档',     color:'#E74C3C', icon:'📄'},
+  doc:         {label:'Word',     color:'#2B579A', icon:'📝'},
+  spreadsheet: {label:'表格',     color:'#217346', icon:'📈'},
+  image:       {label:'图片',     color:'#FF6F61', icon:'🖼️'},
+  html:        {label:'网页',     color:'#E44D26', icon:'🌐'},
+  notebook:    {label:'Notebook', color:'#F37626', icon:'📓'},
+  audio:       {label:'音频',     color:'#9B59B6', icon:'🎙️'},
+  video:       {label:'视频',     color:'#3498DB', icon:'🎬'},
+  text:        {label:'文本',     color:'#2ECC71', icon:'📃'},
+  unknown:     {label:'其他',     color:'#6B7280', icon:'❓'},
+};
+const SUPPORTED_LABEL = 'PPT、PDF、Word、Excel、CSV、音频、视频、图片、HTML、Notebook、文本';
+const SUPPORTED_EXT_RE = /\.(pptx?|pdf|docx?|xlsx?|csv|tsv|jpe?g|png|bmp|html?|ipynb|mp3|m4a|wav|flac|ogg|aac|mp4|mov|avi|mkv|webm|txt|md|zip)$/i;
+const STATUS = {
+  pending:     {label:'待处理',             color:'#94A3B8', bg:'#1E293B'},
+  processing:  {label:'处理中',             color:'#F59E0B', bg:'#422006'},
+  processed:   {label:'已提取',             color:'#10B981', bg:'#052E16'},
+  transcribed: {label:'已转录',             color:'#8B5CF6', bg:'#1E1B4B'},
+  oversized:   {label:'过大·请本地处理',    color:'#F87171', bg:'#450A0A'},
+  unsupported: {label:'暂不支持该格式',     color:'#9CA3AF', bg:'#1F2937'},
+};
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ─── API ──────────────────────────────────────────────────────
+async function api(path, opts={}) {
+  try {
+    const r = await fetch(API + path, {headers:{'Content-Type':'application/json'}, ...opts});
+    return await r.json();
+  } catch(e) { return null; }
+}
+
+// ─── Toast ────────────────────────────────────────────────────
+function toast(msg, type='info') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast toast-' + (type==='success'?'ok':type==='error'?'err':'info');
+  el.style.display = 'block';
+  const duration = String(msg).includes('\n') ? 5000 : 3000;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.style.display = 'none', duration);
+}
+
+// ─── Helpers ──────────────────────────────────────────────────
+function getCourse() { return state.courses.find(c => c.id === state.activeId); }
+
+function groupFiles(course) {
+  const g = {};
+  (course?.files||[]).forEach(f => { if(!g[f.type]) g[f.type]=[]; g[f.type].push(f); });
+  return g;
+}
+
+function getStats(course) {
+  const files = course?.files || [];
+  return {
+    total: files.length,
+    done: files.filter(f => f.status==='processed'||f.status==='transcribed').length,
+    pending: files.filter(f => f.status==='pending').length,
+    oversized: files.filter(f => f.status==='oversized').length,
+  };
+}
+
+function groupByFolderThenType(course) {
+  // Returns [{folder, files_by_type: {ppt: [...], pdf: [...], ...}, total}]
+  const byFolder = {};
+  (course?.files || []).forEach(f => {
+    const key = f.folder || '';
+    if (!byFolder[key]) byFolder[key] = {};
+    const t = f.type || 'text';
+    if (!byFolder[key][t]) byFolder[key][t] = [];
+    byFolder[key][t].push(f);
+  });
+  const folders = Object.keys(byFolder).sort((a, b) => {
+    // root folder first
+    if (a === b) return 0;
+    if (a === '') return -1;
+    if (b === '') return 1;
+    return a.localeCompare(b, 'zh');
+  });
+  return folders.map(k => ({
+    folder: k,
+    files_by_type: byFolder[k],
+    total: Object.values(byFolder[k]).reduce((n, arr) => n + arr.length, 0),
+  }));
+}
+
+// ─── Render ───────────────────────────────────────────────────
+function render() {
+  renderSidebar();
+  renderHeader();
+  renderContent();
+  renderModal();
+}
+
+function renderSidebar() {
+  // Status
+  const sb = document.getElementById('status-bar');
+  sb.className = 'status-bar ' + (state.backendOk ? 'status-ok' : 'status-demo');
+  sb.textContent = state.backendOk ? '🟢 后端已连接' : '🔸 演示模式（启动 python server.py 后端连接）';
+
+  // Course list
+  const list = document.getElementById('course-list');
+  list.innerHTML = state.courses.map(c => `
+    <div class="course-item ${state.activeId===c.id?'active':''}" onclick="selectCourse('${c.id}')">
+      <div class="course-dot" style="background:${c.color}"></div>
+      <div style="flex:1;min-width:0">
+        <div class="course-name" style="${state.activeId===c.id?'font-weight:600;color:#fff':''}">${c.name}</div>
+        <div class="course-meta">${c.teacher} · ${c.files.length} 文件</div>
+      </div>
+      <div class="course-actions">
+        <button class="icon-btn" title="编辑" onclick="event.stopPropagation();openEdit('${c.id}')">✎</button>
+        <button class="icon-btn danger" title="删除" onclick="event.stopPropagation();confirmDelete('${c.id}')">🗑</button>
+      </div>
+    </div>
+  `).join('');
+
+  // Add course
+  const area = document.getElementById('add-course-area');
+  if (state.showAddForm) {
+    area.innerHTML = `
+      <div class="add-form">
+        <input id="new-name" placeholder="课程名称" onkeydown="if(event.key==='Enter')addCourse()">
+        <input id="new-teacher" placeholder="老师姓名" onkeydown="if(event.key==='Enter')addCourse()">
+        <div class="btns">
+          <button class="btn-sm btn-primary" onclick="addCourse()">创建</button>
+          <button class="btn-sm btn-ghost" onclick="state.showAddForm=false;render()">取消</button>
+        </div>
+      </div>`;
+    setTimeout(() => document.getElementById('new-name')?.focus(), 50);
+  } else {
+    area.innerHTML = `<button class="add-btn" onclick="state.showAddForm=true;render()">＋ 添加课程</button>`;
+  }
+}
+
+function renderHeader() {
+  const el = document.getElementById('header');
+  const c = getCourse();
+  if (!c) { el.innerHTML = ''; return; }
+  const s = getStats(c);
+  const tabs = [{id:'files',l:'📁 资料管理'},{id:'pipeline',l:'⚙️ 处理流水线'},{id:'style',l:'🎭 老师风格'},{id:'kb',l:'📚 知识库'}];
+  el.innerHTML = `
+    <div class="header">
+      <div class="header-top">
+        <div>
+          <h1 class="header-title">
+            <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${c.color}"></span>
+            ${c.name}
+            <button class="header-edit" title="编辑课程" onclick="openEdit('${c.id}')">✎ 编辑</button>
+          </h1>
+          <div class="header-meta">${c.teacher} · ${s.total} 文件 · ${s.done} 已处理 · ${s.pending} 待处理</div>
+        </div>
+        ${(() => {
+          const p = state.progress;
+          if (p && p.running) {
+            return `<button class="btn btn-accent" disabled>⏳ ${p.done}/${p.total} 处理中...</button>`;
+          }
+          if (s.pending > 0) {
+            return `<button class="btn btn-accent" onclick="processAll()" ${state.processing?'disabled':''}>${state.processing==='all'?'⏳ 处理中...':'🚀 一键处理全部'}</button>`;
+          }
+          return '';
+        })()}
+      </div>
+      <div class="tabs">${tabs.map(t => `<div class="tab ${state.tab===t.id?'active':''}" onclick="switchTab('${t.id}')">${t.l}</div>`).join('')}</div>
+    </div>`;
+}
+
+function renderModal() {
+  const root = document.getElementById('modal-root');
+  if (!state.editingId) { root.innerHTML = ''; return; }
+  const c = state.courses.find(x => x.id === state.editingId);
+  if (!c) { state.editingId = null; root.innerHTML = ''; return; }
+  root.innerHTML = `
+    <div class="modal-mask" onclick="if(event.target===this)closeEdit()">
+      <div class="modal">
+        <h3>编辑课程</h3>
+        <label>课程名称</label>
+        <input id="edit-name" value="${(c.name||'').replace(/"/g,'&quot;')}" onkeydown="if(event.key==='Enter')saveEdit();if(event.key==='Escape')closeEdit()">
+        <label>老师姓名</label>
+        <input id="edit-teacher" value="${(c.teacher||'').replace(/"/g,'&quot;')}" onkeydown="if(event.key==='Enter')saveEdit();if(event.key==='Escape')closeEdit()">
+        <div class="modal-btns">
+          <button class="btn-sm btn-ghost" onclick="closeEdit()">取消</button>
+          <button class="btn-sm btn-primary" onclick="saveEdit()">保存</button>
+        </div>
+      </div>
+    </div>`;
+  setTimeout(() => document.getElementById('edit-name')?.focus(), 30);
+}
+
+function renderContent() {
+  const el = document.getElementById('content');
+  const c = getCourse();
+  if (!c) { el.innerHTML = '<div class="empty"><div class="empty-icon">👈</div><h3>选择或创建一门课程</h3></div>'; return; }
+
+  if (state.tab === 'files') renderFiles(el, c);
+  else if (state.tab === 'pipeline') renderPipeline(el, c);
+  else if (state.tab === 'style') renderStyle(el, c);
+  else if (state.tab === 'kb') renderKB(el, c);
+}
+
+function renderFiles(el, c) {
+  const groups = groupFiles(c);
+  const sections = groupByFolderThenType(c);
+  const hasAnyFolder = sections.some(s => s.folder !== '');
+
+  let statsHtml = '';
+  if (c.files.length > 0) {
+    statsHtml = '<div class="stats">' + Object.entries(CAT).map(([t, cat]) => {
+      const files = groups[t] || [];
+      const done = files.filter(f => f.status==='processed' || f.status==='transcribed').length;
+      return `<div class="stat-card">
+        <div class="stat-icon">${cat.icon}</div>
+        <div class="stat-num">${files.length}</div>
+        <div class="stat-label" style="color:${cat.color}">${cat.label}</div>
+        ${files.length > 0 ? `<div class="stat-sub">${done}/${files.length} 完成</div>` : ''}
+      </div>`;
+    }).join('') + '</div>';
+  }
+
+  const renderCard = (f) => {
+    const cat = CAT[f.type] || CAT.unknown;
+    const st = STATUS[f.status] || STATUS.pending;
+    const isProc = state.processing === f.path || state.processing === 'all';
+    const showBadge = isProc ? '⏳ 处理中...' : st.label;
+    const crumb = f.folder ? `<span class="file-crumb" title="${esc(f.folder)}">📁 ${esc(f.folder)}</span>` : '';
+    const pathArg = encodeURIComponent(f.path);
+    const btn = (f.status === 'pending' && !isProc)
+      ? `<button class="btn-process" style="background:${cat.color}" onclick="processFile(decodeURIComponent('${pathArg}'))">处理</button>`
+      : '';
+    let title = '';
+    let cardClass = 'file-card';
+    if (f.status === 'oversized') title = 'title="超过 500MB，请在本地处理"';
+    if (f.status === 'unsupported') {
+      title = `title="不支持的格式。目前支持: ${SUPPORTED_LABEL}"`;
+      cardClass = 'file-card unsupported';
+    }
+    return `<div class="${cardClass}" ${title}>
+      <span class="file-icon">${cat.icon}</span>
+      <div class="file-info">
+        <div class="file-name">${crumb}${esc(f.name)}</div>
+        <div class="file-size">${esc(f.size)}</div>
+      </div>
+      <span class="badge" style="background:${st.bg};color:${st.color}">${showBadge}</span>
+      ${btn}
+    </div>`;
+  };
+
+  const renderTypeGroup = (typeKey, files) => {
+    const cat = CAT[typeKey];
+    if (!cat || !files?.length) return '';
+    return `<div class="file-group">
+      <div class="file-group-title"><div class="file-group-bar" style="background:${cat.color}"></div>${cat.label}文件 <span style="font-size:12px;color:var(--dim);font-weight:400">(${files.length})</span></div>
+      ${files.map(renderCard).join('')}
+    </div>`;
+  };
+
+  let filesHtml = '';
+  if (c.files.length === 0) {
+    filesHtml = '<div style="text-align:center;padding:20px 0;color:var(--dim);font-size:13px">上传教学资料开始配置课程助教 ☝️</div>';
+  } else if (!hasAnyFolder) {
+    // Flat layout — same as before.
+    filesHtml = Object.entries(groups).map(([t, files]) => renderTypeGroup(t, files)).join('');
+  } else {
+    // Folder-grouped layout.
+    filesHtml = sections.map(sec => {
+      const key = `${c.id}|${sec.folder}`;
+      const collapsed = !!state.collapsedFolders[key];
+      const title = sec.folder || '根目录';
+      const icon = sec.folder ? '📁' : '🏠';
+      // Inside each folder, render each type group in CAT order.
+      const inner = Object.keys(CAT)
+        .map(t => renderTypeGroup(t, sec.files_by_type[t]))
+        .filter(Boolean)
+        .join('');
+      const keyArg = encodeURIComponent(key);
+      return `<div class="folder-section ${collapsed ? 'collapsed' : ''}">
+        <div class="folder-head" onclick="toggleFolder(decodeURIComponent('${keyArg}'))">
+          <span class="folder-caret">▼</span>
+          <span>${icon} ${esc(title)}</span>
+          <span class="folder-meta">${sec.total} 个文件</span>
+        </div>
+        <div class="folder-body">${inner}</div>
+      </div>`;
+    }).join('');
+  }
+
+  // Unsupported-file banner
+  const unsupportedFiles = c.files.filter(f => f.status === 'unsupported');
+  let banner = '';
+  if (unsupportedFiles.length > 0) {
+    const sampleExts = Array.from(new Set(
+      unsupportedFiles.map(f => {
+        const m = f.name.match(/\.[^.\\/]+$/);
+        return m ? m[0].toLowerCase() : '(无后缀)';
+      })
+    )).slice(0, 5).join('、');
+    banner = `<div class="unsupported-banner">
+      <strong>有 ${unsupportedFiles.length} 个文件格式暂不支持（如 ${esc(sampleExts)}），这些文件已跳过处理。</strong>
+      <div class="sub">目前支持：${SUPPORTED_LABEL}</div>
+    </div>`;
+  }
+
+  el.innerHTML = `<div class="anim">
+    <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+      <input type="file" id="fileInput" multiple hidden accept=".pptx,.ppt,.pdf,.docx,.xlsx,.csv,.tsv,.mp3,.m4a,.wav,.flac,.ogg,.mp4,.mov,.mkv,.webm,.jpg,.jpeg,.png,.bmp,.html,.htm,.ipynb,.txt,.md,.zip" onchange="handleFileSelect(event)">
+      <input type="file" id="folderInput" webkitdirectory directory multiple hidden onchange="handleFileSelect(event)">
+      <div style="font-size:32px">📂</div>
+      <h3>拖拽文件 / 文件夹 / .zip 到这里</h3>
+      <p>支持 PPT、PDF、Word、Excel、CSV、MP3、M4A、WAV、MP4、图片、HTML、Notebook 等格式</p>
+      <p style="font-size:11px;color:#555;margin-top:4px">文件夹和 .zip 会保留原有子目录结构，不支持的格式会自动跳过</p>
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:14px">
+        <button class="btn btn-accent" onclick="event.stopPropagation();document.getElementById('fileInput').click()">📄 选择文件</button>
+        <button class="btn btn-purple" onclick="event.stopPropagation();document.getElementById('folderInput').click()">📁 选择文件夹</button>
+      </div>
+    </div>
+    ${statsHtml}
+    ${banner}
+    ${renderProgress(c)}
+    ${filesHtml}
+  </div>`;
+
+  // Drag & drop — read folders recursively via webkitGetAsEntry.
+  const dz = document.getElementById('dropzone');
+  dz.ondragover = e => { e.preventDefault(); dz.classList.add('over'); };
+  dz.ondragleave = () => dz.classList.remove('over');
+  dz.ondrop = handleDrop;
+}
+
+// Read a DataTransferItem tree (files + folders) into a flat File[] with relative paths set.
+async function readDropEntries(items) {
+  const files = [];
+  async function walk(entry, prefix) {
+    if (!entry) return;
+    if (entry.isFile) {
+      await new Promise((resolve, reject) => {
+        entry.file(f => {
+          f._relativePath = prefix + f.name;
+          files.push(f);
+          resolve();
+        }, reject);
+      });
+    } else if (entry.isDirectory) {
+      const reader = entry.createReader();
+      // readEntries can return in batches — keep reading until empty.
+      let batch;
+      do {
+        batch = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+        for (const e of batch) await walk(e, prefix + entry.name + '/');
+      } while (batch.length > 0);
+    }
+  }
+  const entries = [];
+  for (let i = 0; i < items.length; i++) {
+    const e = items[i].webkitGetAsEntry ? items[i].webkitGetAsEntry() : null;
+    if (e) entries.push(e);
+  }
+  for (const e of entries) await walk(e, '');
+  return files;
+}
+
+async function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('dropzone')?.classList.remove('over');
+  const items = e.dataTransfer?.items;
+  let files;
+  if (items && items.length && items[0].webkitGetAsEntry) {
+    try {
+      files = await readDropEntries(items);
+    } catch (err) {
+      toast('读取文件夹失败: ' + err.message, 'error');
+      return;
+    }
+  } else {
+    files = Array.from(e.dataTransfer?.files || []);
+  }
+  if (!files || files.length === 0) {
+    toast('没有找到可处理的文件', 'error');
+    return;
+  }
+  handleFiles(files);
+}
+
+function toggleFolder(key) {
+  state.collapsedFolders[key] = !state.collapsedFolders[key];
+  render();
+}
+
+function renderProgress(c) {
+  const p = state.progress;
+  if (!p || !p.running) return '';
+  const pct = p.total > 0 ? Math.round(100 * p.done / p.total) : 0;
+  const failed = (p.results || []).filter(r => !r.ok).length;
+  return `<div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+    <div class="progress-meta">
+      <span class="progress-current" title="${esc(p.current)}">当前: ${esc(p.current || '启动中...')}</span>
+      <span>${p.done}/${p.total} 已处理${failed ? ` · ${failed} 失败` : ''}</span>
+    </div>
+  </div>`;
+}
+
+function renderPipeline(el, c) {
+  const s = getStats(c);
+  const hasAudio = c.files.some(f => f.type === 'audio' || f.type === 'video');
+  const hasTranscript = c.files.some(f => f.status === 'transcribed');
+  // Any material file successfully processed counts — covers ppt/pdf/doc/xlsx/image/html/notebook/text.
+  const hasProcessedDocs = c.files.some(f => f.status === 'processed');
+
+  const steps = [
+    {n:1, t:'上传资料', d:'PPT/PDF/音频/视频 → 课程文件夹', done:s.total>0, active:true},
+    {n:2, t:'内容提取', d:'PPT → slides文本+备注 | PDF → 全文 | 其他课件 → Markdown',
+     done: hasProcessedDocs, active: s.total>0},
+    hasAudio
+      ? {n:3, t:'音频转录', d:'Whisper本地模型 → 带时间戳分段文本 → 5分钟分块Markdown',
+         done: hasTranscript, active: s.done>0}
+      : {n:3, t:'音频转录', d:'无音频文件，已跳过', skipped:true},
+    hasAudio
+      ? {n:4, t:'风格提取', d:'分析转录文本 → 口头禅/解释策略/举例偏好/语气特征',
+         done: !!c.style, active: hasTranscript}
+      : {n:4, t:'风格提取', d:'无转录文本，已跳过（可在"老师风格"tab手动填写）', skipped:true},
+    {n:5, t:'知识库构建', d:'课件（+转录，若有）+风格档案 → 结构化 knowledge_base.md',
+     done: !!c.kb, active: hasProcessedDocs},
+  ];
+
+  let actions = '';
+  if (!c.style && hasTranscript) actions += `<button class="btn btn-purple" onclick="extractStyle()" ${state.processing==='style'?'disabled':''}>${state.processing==='style'?'⏳ 正在提取...':'🎭 提取老师风格'}</button>`;
+  if (hasProcessedDocs && !c.kb) actions += `<button class="btn btn-green" onclick="buildKB()" ${state.processing==='kb'?'disabled':''}>${state.processing==='kb'?'⏳ 正在构建...':'📚 构建知识库'}</button>`;
+
+  const stepHtml = s => {
+    let bg, inner, dimCls = '';
+    if (s.skipped)      { bg = '#4B5563';       inner = '—'; }
+    else if (s.done)    { bg = 'var(--green)';  inner = '✓'; }
+    else if (s.active)  { bg = 'var(--accent)'; inner = s.n; }
+    else                { bg = '#2A2D3E';       inner = s.n; dimCls = 'dim'; }
+    return `<div class="step ${dimCls}">
+      <div class="step-num" style="background:${bg}">${inner}</div>
+      <div><div class="step-title">${s.t}</div><div class="step-desc">${s.d}</div></div>
+    </div>`;
+  };
+
+  el.innerHTML = `<div class="anim">
+    <div class="pipeline-card">
+      <h3>处理流水线</h3>
+      ${steps.map(stepHtml).join('')}
+    </div>
+    ${actions ? `<div style="display:flex;gap:10px;margin-top:16px;max-width:640px">${actions}</div>` : ''}
+    <div class="info-box">
+      <h4>⚡ Token效率</h4>
+      <div class="info-row"><span>PPT/PDF → Markdown</span><span class="info-val">节省 ~70% token</span></div>
+      <div class="info-row"><span>音频 → 转录文本</span><span class="info-val">可检索替代重听</span></div>
+      <div class="info-row"><span>结构化知识库</span><span class="info-val">按需加载章节</span></div>
+    </div>
+  </div>`;
+}
+
+function renderStyle(el, c) {
+  if (c.style) {
+    const fields = Object.entries(c.style).map(([k, v]) => {
+      const content = Array.isArray(v)
+        ? `<div class="style-tags">${v.map(x=>`<span class="style-tag">${x}</span>`).join('')}</div>`
+        : `<div class="style-text">${v}</div>`;
+      return `<div class="style-field"><div class="style-label">${k}</div>${content}</div>`;
+    }).join('');
+    el.innerHTML = `<div class="anim"><div class="style-card"><h3>🎭 ${c.teacher}的教学风格档案</h3>${fields}</div></div>`;
+  } else {
+    el.innerHTML = `<div class="anim"><div class="empty"><div class="empty-icon">🎭</div><h3>风格档案尚未生成</h3><p>先转录课程音频，然后在"处理流水线"中提取老师风格</p></div></div>`;
+  }
+}
+
+function renderKB(el, c) {
+  if (c.kb) {
+    const pptCount = c.files.filter(f=>f.type==='ppt'||f.type==='pdf').length;
+    const audioCount = c.files.filter(f=>f.type==='audio').length;
+    const chars = c.kb.chars || 0;
+    const tokens = chars ? Math.round(chars / 2).toLocaleString() : '—';
+    el.innerHTML = `<div class="anim">
+      <div class="pipeline-card">
+        <h3>📚 结构化知识库</h3>
+        <div class="kb-stats" style="grid-template-columns:repeat(3,1fr)">
+          <div class="kb-stat"><div class="num">${c.kb.chapters}</div><div class="label">章节</div></div>
+          <div class="kb-stat"><div class="num" style="font-size:18px">${c.kb.size}</div><div class="label">知识库大小</div></div>
+          <div class="kb-stat"><div class="num" style="font-size:18px">~${tokens}</div><div class="label">估算 token</div></div>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-bottom:16px">
+          <button class="btn btn-accent" id="copy-btn" onclick="copyKB()"
+            style="flex:1;padding:12px;font-size:13px">📋 一键复制全部内容</button>
+          <button class="btn" onclick="downloadKB()"
+            style="flex:1;padding:12px;font-size:13px;background:transparent;border:1px solid var(--border);color:var(--text)">💾 下载 .md 文件</button>
+          <button class="btn" id="preview-btn" onclick="togglePreview()"
+            style="flex:1;padding:12px;font-size:13px;background:transparent;border:1px solid var(--border);color:var(--text)">👁️ 预览内容</button>
+        </div>
+
+        <div id="kb-preview" style="display:none;margin-bottom:16px;padding:20px;border-radius:12px;background:#0D0F14;border:1px solid var(--border);max-height:500px;overflow-y:auto;font-size:13px;line-height:1.8;white-space:pre-wrap;word-break:break-word;color:var(--dim)"></div>
+
+        <div style="padding:14px;border-radius:10px;background:var(--accent-l);font-size:13px;line-height:1.7;color:var(--text)">
+          <strong>💡 怎么用：</strong><br>
+          方法1：点"一键复制" → 粘贴到 Claude / ChatGPT 对话框 → 直接提问<br>
+          方法2：下载 .md 文件 → 上传到 Claude Project Knowledge → 长期使用
+        </div>
+
+        <div class="file-tree" style="margin-top:20px">
+          <div style="color:#F59E0B">📁 knowledge_base.md</div>
+          <div style="padding-left:16px">
+            <div style="color:#10B981">├── 🎭 老师风格档案</div>
+            <div style="color:#6366F1">├── 📊 课件内容 (${pptCount} 份)</div>
+            <div style="color:#EC4899">├── 🎙️ 课程录音转录 (${audioCount} 份)</div>
+            <div style="color:#3B82F6">└── 🔗 交叉引用索引</div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+    // Preview DOM was blown away by innerHTML — reset flags to match the fresh (closed) state.
+    previewLoaded = false;
+    previewVisible = false;
+  } else {
+    el.innerHTML = `<div class="anim"><div class="empty"><div class="empty-icon">📚</div><h3>知识库尚未构建</h3><p>在"处理流水线"中完成所有步骤后构建知识库</p></div></div>`;
+  }
+}
+
+// ─── Actions ──────────────────────────────────────────────────
+function switchTab(id) {
+  state.tab = id;
+  previewLoaded = false;
+  previewVisible = false;
+  render();
+}
+
+async function selectCourse(id) {
+  if (state._pollTimer) { clearTimeout(state._pollTimer); state._pollTimer = null; }
+  state.progress = null;
+  state.processing = null;
+  state.activeId = id;
+  state.tab = 'files';
+  previewLoaded = false;
+  previewVisible = false;
+  render();
+  // If a /process-all is still running on the backend for this course, resume polling.
+  if (state.backendOk) {
+    const p = await api('/courses/'+id+'/process-all/progress');
+    if (p?.running) { state.progress = p; state.processing = 'all'; render(); pollProgress(); }
+  }
+}
+
+function openEdit(id) { state.editingId = id; render(); }
+function closeEdit() { state.editingId = null; render(); }
+
+async function saveEdit() {
+  const name = document.getElementById('edit-name')?.value?.trim();
+  const teacher = document.getElementById('edit-teacher')?.value?.trim();
+  if (!name) { toast('课程名称不能为空', 'error'); return; }
+  const id = state.editingId;
+  if (state.backendOk) {
+    const r = await fetch(API + '/courses/' + id, {
+      method: 'PUT',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({name, teacher}),
+    }).then(r => r.json()).catch(() => null);
+    if (r?.success) { toast('✅ 已保存', 'success'); await loadCourses(); }
+    else { toast('保存失败: ' + (r?.error || '未知错误'), 'error'); return; }
+  } else {
+    const c = state.courses.find(x => x.id === id);
+    if (c) { c.name = name; c.teacher = teacher || '未设置'; }
+  }
+  state.editingId = null;
+  render();
+}
+
+async function confirmDelete(id) {
+  const c = state.courses.find(x => x.id === id);
+  if (!c) return;
+  if (!confirm(`确定删除课程「${c.name}」吗？\n这会永久删除课程目录下的所有资料、转录和知识库，不可恢复。`)) return;
+  if (state.backendOk) {
+    const r = await fetch(API + '/courses/' + id, {method: 'DELETE'}).then(r => r.json()).catch(() => null);
+    if (r?.success) { toast('✅ 课程已删除', 'success'); }
+    else { toast('删除失败: ' + (r?.error || '未知错误'), 'error'); return; }
+    await loadCourses();
+  } else {
+    state.courses = state.courses.filter(x => x.id !== id);
+  }
+  if (state.activeId === id) state.activeId = state.courses[0]?.id || null;
+  render();
+}
+
+async function addCourse() {
+  const name = document.getElementById('new-name')?.value?.trim();
+  const teacher = document.getElementById('new-teacher')?.value?.trim();
+  if (!name) return;
+
+  if (state.backendOk) {
+    const r = await api('/courses', {method:'POST', body:JSON.stringify({name, teacher})});
+    if (r?.success) await loadCourses();
+  } else {
+    const id = 'demo-' + Date.now();
+    const colors = ['#6366F1','#EC4899','#F59E0B','#10B981','#3B82F6'];
+    state.courses.push({id, name, teacher:teacher||'未设置', color:colors[state.courses.length%5], files:[], style:null, kb:null});
+    state.activeId = id;
+  }
+  state.showAddForm = false;
+  if (!state.activeId && state.courses.length) state.activeId = state.courses[state.courses.length-1].id;
+  render();
+}
+
+function handleFileSelect(e) { handleFiles(e.target.files); }
+
+// Derive the relative path to upload a File as. Drop-folder sets _relativePath,
+// <input webkitdirectory> sets webkitRelativePath, otherwise fall back to name.
+function filePath(f) {
+  return f._relativePath || f.webkitRelativePath || f.name;
+}
+
+async function handleFiles(fileList) {
+  const files = Array.from(fileList);
+  if (!files.length) return;
+
+  // Pre-flight: warn user about files whose extension we definitely won't process.
+  // (zip content is checked server-side after extract.)
+  const unsupportedPicked = files.filter(f => !SUPPORTED_EXT_RE.test(f.name));
+  if (unsupportedPicked.length > 0) {
+    const names = unsupportedPicked.slice(0, 4).map(f => f.name).join('、');
+    const more = unsupportedPicked.length > 4 ? `…等 ${unsupportedPicked.length} 个` : '';
+    toast(`⚠️ 以下文件格式暂不支持，已跳过处理：${names}${more}\n目前支持：${SUPPORTED_LABEL}`, 'error');
+  }
+
+  if (state.backendOk && state.activeId) {
+    const fd = new FormData();
+    const subfolders = new Set();
+    files.forEach(f => {
+      fd.append('files', f);
+      const p = filePath(f);
+      fd.append('paths', p);
+      const parent = p.replace(/\\/g, '/').split('/').slice(0, -1).join('/');
+      if (parent) subfolders.add(parent);
+    });
+    toast(`正在上传 ${files.length} 个文件...`);
+    const r = await fetch(API + '/courses/' + state.activeId + '/upload', {method:'POST', body:fd}).then(r=>r.json()).catch(()=>null);
+    if (r?.success) {
+      const parts = [];
+      if (subfolders.size) parts.push(`来自 ${subfolders.size} 个子文件夹`);
+      if (r.extracted)     parts.push(`压缩包展开 ${r.extracted} 个`);
+      if (r.skipped)       parts.push(`跳过 ${r.skipped} 个系统/临时文件`);
+      const extra = parts.length ? `（${parts.join('，')}）` : '';
+      toast(`✅ 上传成功：${r.count} 个文件${extra}`, 'success');
+      await loadCourses();
+    } else toast('上传失败: ' + (r?.error || '未知错误'), 'error');
+  } else {
+    files.forEach(f => {
+      const c = getCourse();
+      if (c) {
+        const ext = f.name.split('.').pop().toLowerCase();
+        let type = 'text';
+        if (['pptx','ppt'].includes(ext)) type = 'ppt';
+        else if (ext === 'pdf') type = 'pdf';
+        else if (['mp3','m4a','wav','flac','ogg'].includes(ext)) type = 'audio';
+        else if (['mp4','mov','avi'].includes(ext)) type = 'video';
+        c.files.push({name:f.name, type, size:(f.size/1048576).toFixed(1)+' MB', status:'pending'});
+      }
+    });
+    toast(`✅ ${files.length} 个文件已添加（演示模式）`, 'success');
+  }
+  render();
+}
+
+async function processFile(path) {
+  state.processing = path; render();
+  if (state.backendOk) {
+    const r = await api('/courses/'+state.activeId+'/process', {method:'POST', body:JSON.stringify({path})});
+    if (!r?.success) toast('处理失败: '+(r?.error||'未知错误'), 'error');
+    else toast(`✅ ${path} 处理完成`, 'success');
+    await loadCourses();
+  } else {
+    await new Promise(r => setTimeout(r, 1500));
+    const c = getCourse();
+    c.files = c.files.map(f => f.path===path ? {...f, status:['audio','video'].includes(f.type)?'transcribed':'processed'} : f);
+    toast(`✅ ${path} 处理完成`, 'success');
+  }
+  state.processing = null; render();
+}
+
+async function processAll() {
+  state.processing = 'all';
+  if (state.backendOk) {
+    const r = await api('/courses/'+state.activeId+'/process-all', {method:'POST'});
+    if (!r?.success) {
+      toast('启动失败: '+(r?.error||'未知错误'), 'error');
+      state.processing = null; render(); return;
+    }
+    if (!r.started && r.total === 0) {
+      toast('没有需要处理的文件', 'info');
+      state.processing = null; render(); return;
+    }
+    state.progress = {total: r.total || 0, done: 0, current: '', running: true, results: []};
+    render();
+    pollProgress();
+  } else {
+    render();
+    await new Promise(r => setTimeout(r, 2500));
+    const c = getCourse();
+    c.files = c.files.map(f => f.status==='pending' ? {...f, status:['audio','video'].includes(f.type)?'transcribed':'processed'} : f);
+    state.processing = null;
+    toast('✅ 全部处理完成', 'success'); render();
+  }
+}
+
+function pollProgress() {
+  clearTimeout(state._pollTimer);
+  const cid = state.activeId;
+  state._pollTimer = setTimeout(async () => {
+    if (state.activeId !== cid) return;   // user switched course, stop polling
+    const p = await api('/courses/'+cid+'/process-all/progress');
+    if (!p) { pollProgress(); return; }
+    state.progress = p;
+    if (p.running) {
+      render();
+      pollProgress();
+    } else {
+      // Finished — refresh courses and wrap up.
+      state.processing = null;
+      await loadCourses();
+      const failed = (p.results || []).filter(r => !r.ok).length;
+      const ok = (p.results || []).length - failed;
+      if (failed) toast(`处理完成：${ok} 成功，${failed} 失败`, failed ? 'error' : 'success');
+      else toast(`✅ 全部处理完成（${ok} 个）`, 'success');
+      // Keep progress visible for a moment, then clear.
+      setTimeout(() => { state.progress = null; render(); }, 2000);
+      render();
+    }
+  }, 1200);
+}
+
+async function extractStyle() {
+  state.processing = 'style'; render();
+  if (state.backendOk) {
+    await api('/courses/'+state.activeId+'/extract-style', {method:'POST'});
+    await loadCourses();
+  } else {
+    await new Promise(r => setTimeout(r, 2000));
+    const c = getCourse();
+    c.style = {口头禅:['待分析...'], 解释策略:'需要转录文本来分析', 举例偏好:'待分析', 语气特征:'待分析'};
+  }
+  state.processing = null; toast('✅ 风格档案提取完成', 'success'); render();
+}
+
+async function buildKB() {
+  state.processing = 'kb'; render();
+  if (state.backendOk) {
+    await api('/courses/'+state.activeId+'/build-kb', {method:'POST'});
+    await loadCourses();
+  } else {
+    await new Promise(r => setTimeout(r, 2000));
+    const c = getCourse();
+    const charCount = c.files.filter(f=>f.status!=='pending').length * 12000;
+    c.kb = {size:charCount.toLocaleString()+' 字符', chars:charCount, chapters:c.files.filter(f=>f.type==='ppt'||f.type==='pdf').length};
+  }
+  state.processing = null; toast('✅ 知识库构建完成', 'success'); render();
+}
+
+// ─── KB actions ───────────────────────────────────────────────
+async function copyKB() {
+  if (!state.activeId) return;
+  const btn = document.getElementById('copy-btn');
+  const original = '📋 一键复制全部内容';
+  if (btn) { btn.textContent = '⏳ 正在加载...'; btn.disabled = true; }
+
+  const r = await api('/courses/' + state.activeId + '/kb-content');
+  if (r && r.content) {
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(r.content);
+      ok = true;
+    } catch (e) {
+      // navigator.clipboard requires https or localhost; fall back to execCommand.
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = r.content;
+        ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch (_) { ok = false; }
+    }
+    if (btn) btn.textContent = ok ? '✅ 已复制到剪贴板！' : '❌ 复制失败';
+    toast(ok ? '✅ 知识库内容已复制，可直接粘贴到 Claude / ChatGPT 对话框' : '复制失败，请改用下载', ok ? 'success' : 'error');
+  } else {
+    if (btn) btn.textContent = '❌ 加载失败';
+    toast('加载知识库失败：' + (r?.error || '未知错误'), 'error');
+  }
+
+  setTimeout(() => {
+    if (btn) { btn.textContent = original; btn.disabled = false; }
+  }, 2000);
+}
+
+function downloadKB() {
+  if (!state.activeId) return;
+  window.location.href = API + '/courses/' + state.activeId + '/kb-download';
+}
+
+async function togglePreview() {
+  const container = document.getElementById('kb-preview');
+  const btn = document.getElementById('preview-btn');
+  if (!container || !btn) return;
+
+  if (previewVisible) {
+    container.style.display = 'none';
+    btn.textContent = '👁️ 预览内容';
+    previewVisible = false;
+    return;
+  }
+
+  if (!previewLoaded) {
+    container.innerHTML = '<div style="padding:4px;color:var(--dim)">加载中...</div>';
+    container.style.display = 'block';
+    btn.textContent = '🔽 收起预览';
+    previewVisible = true;
+    const r = await api('/courses/' + state.activeId + '/kb-content');
+    // User may have toggled off while we were awaiting — respect that.
+    if (!previewVisible) return;
+    if (r && r.content) {
+      const rendered = r.content
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/^### (.+)$/gm, '<strong style="color:var(--accent);font-size:13px">$1</strong>')
+        .replace(/^## (.+)$/gm,  '<strong style="color:#EC4899;font-size:15px">$1</strong>')
+        .replace(/^# (.+)$/gm,   '<strong style="color:var(--text);font-size:17px">$1</strong>');
+      container.innerHTML = rendered;
+      previewLoaded = true;
+    } else {
+      container.innerHTML = '<div style="padding:4px;color:#EF4444">加载失败</div>';
+    }
+    return;
+  }
+
+  container.style.display = 'block';
+  btn.textContent = '🔽 收起预览';
+  previewVisible = true;
+}
+
+async function loadCourses() {
+  const r = await api('/courses');
+  if (r?.courses) {
+    state.courses = r.courses;
+    if (state.activeId && !state.courses.find(c=>c.id===state.activeId) && state.courses.length)
+      state.activeId = state.courses[0].id;
+  }
+}
+
+// ─── Init ─────────────────────────────────────────────────────
+async function init() {
+  // Try connect backend
+  const r = await api('/health');
+  if (r?.status === 'ok') {
+    state.backendOk = true;
+    await loadCourses();
+  } else {
+    // Demo data
+    state.courses = [
+      {id:'demo-1',name:'心理统计学',teacher:'王教授',color:'#6366F1',
+       files:[
+         {name:'第1讲_描述统计.pptx',type:'ppt',size:'4.2 MB',status:'processed'},
+         {name:'第2讲_推断统计.pptx',type:'ppt',size:'5.1 MB',status:'processed'},
+         {name:'第3讲_方差分析.pdf',type:'pdf',size:'2.3 MB',status:'processed'},
+         {name:'Lecture01_录音.mp3',type:'audio',size:'89 MB',status:'transcribed'},
+         {name:'Lecture02_录音.m4a',type:'audio',size:'112 MB',status:'transcribed'},
+         {name:'Lecture03_录音.mp3',type:'audio',size:'95 MB',status:'pending'},
+       ],
+       style:{口头禅:['比如说','你们想一想','关键在于'],解释策略:'先给直觉再给公式，经常用生活类比',举例偏好:'偏好用学生日常生活场景',语气特征:'亲切、鼓励性强、偶尔幽默'},
+       kb:{size:'38,420 字符',chapters:3}},
+      {id:'demo-2',name:'认知神经科学',teacher:'李教授',color:'#EC4899',
+       files:[{name:'Week1_Perception.pptx',type:'ppt',size:'8.2 MB',status:'pending'},{name:'Week1_lecture.mp4',type:'video',size:'320 MB',status:'pending'}],
+       style:null, kb:null},
+    ];
+  }
+  if (state.courses.length) state.activeId = state.courses[0].id;
+  render();
+  // Resume progress polling if a background /process-all is still running for the initial course.
+  if (state.backendOk && state.activeId) {
+    const p = await api('/courses/'+state.activeId+'/process-all/progress');
+    if (p?.running) { state.progress = p; state.processing = 'all'; render(); pollProgress(); }
+  }
+}
+
+init();
+</script>
+</body>
+</html>

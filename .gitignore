@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+venv/
+.venv/
+*.egg-info/
+
+# ML model weights
+*.pt
+*.bin
+
+# App runtime data (your real course materials — NEVER commit)
+data/
+
+# Secrets
+.env
+.env.*
+
+# Editor / tool metadata
+.vscode/
+.idea/
+.claude/
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Test outputs and logs
+test_output/
+*.log
